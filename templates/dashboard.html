@@ -1,0 +1,22 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard | TravelGo</title>
+</head>
+<body>
+    <h1>TravelGo Dashboard</h1>
+
+    <h2>Welcome, {{ name }}!</h2>
+
+    <p>Your TravelGo account is active.</p>
+    <p>Travel booking features are coming next.</p>
+
+    <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Logout</button>
+    </form>
+</body>
+</html>
