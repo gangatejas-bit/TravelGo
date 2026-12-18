@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Plan a journey | TravelGo</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><style>[hidden]{display:none!important}</style></head>
+<body>
+<header class="site-header"><a class="brand" href="/dashboard"><span class="brand-mark">t</span><span class="brand-name">travel<span>go</span></span></a><nav class="nav-links"><a href="/dashboard">Overview</a><a class="active" href="/booking">Book travel</a><a href="/my-bookings">My bookings</a></nav><div class="nav-actions"><form action="/logout" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="nav-logout" type="submit">Sign out</button></form></div></header>
+<main class="container"><section class="page-top"><div class="eyebrow">Let's get the details down</div><h1>Plan your journey</h1><p>Tell us the basics. You can review your booking in your account afterwards.</p></section>
+<section class="content-card"><form id="bookingForm" class="booking-form">
+<div class="field wide"><label for="booking_type">What are you booking?</label><select name="booking_type" id="booking_type" required><option value="">Choose a travel type</option><option value="Flight">Flight</option><option value="Train">Train</option><option value="Bus">Bus</option><option value="Hotel">Hotel</option></select></div>
+<div class="field" id="sourceField"><label for="source">Leaving from</label><input type="text" id="source" name="source" placeholder="City or station" maxlength="100" required></div>
+<div class="field"><label for="destination" id="destinationLabel">Going to</label><input type="text" id="destination" name="destination" placeholder="Destination city" maxlength="100" required></div>
+<div class="field"><label for="travel_date" id="travelDateLabel">Travel date / check-in</label><input type="date" id="travel_date" name="travel_date" required></div>
+<div class="wide booking-form" id="hotelFields" hidden>
+ <div class="field">
+  <label for="hotel_id">Choose hotel</label>
+  <select id="hotel_id" name="hotel_id">
+   <option value="">Select a hotel</option>
+   <option value="travelgo-grand">TravelGo Grand</option>
+   <option value="city-comfort">City Comfort Inn</option>
+   <option value="royal-stay">Royal Stay</option>
+  </select>
+ </div>
+ <div class="field">
+  <label for="room_type">Room category</label>
+  <select id="room_type" name="room_type">
+   <option value="">Select room category</option>
+   <option value="Standard">Standard</option>
+   <option value="Deluxe">Deluxe</option>
+   <option value="Suite">Suite</option>
+  </select>
+ </div>
+ <div class="field">
+  <label for="check_out">Check-out date</label>
+  <input type="date" id="check_out" name="check_out">
+ </div>
+ <div class="field">
+  <label for="rooms">Number of rooms</label>
+  <select id="rooms" name="rooms">
+   <option value="1">1 room</option>
+   <option value="2">2 rooms</option>
+   <option value="3">3 rooms</option>
+   <option value="4">4 rooms</option>
+   <option value="5">5 rooms</option>
+  </select>
+ </div>
+</div>
+<div class="field"><label for="passengers">Passengers / guests</label><select id="passengers" name="passengers" required><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div>
+<div class="wide" id="passengerFields"></div>
+<div class="wide" id="couponField" style="margin-top:16px">
+<label for="coupon_code">Promo code</label>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+<input type="text" id="coupon_code" name="coupon_code"
+placeholder="Enter promo code (e.g. TRAVEL10)"
+maxlength="30" autocomplete="off" style="flex:1;min-width:180px">
+<button class="btn btn-outline" type="button" id="applyCoupon">Apply code</button>
+</div>
+<p class="muted" style="font-size:12px">Demo offers: TRAVEL10 (10% off) and WELCOME15 (15% off).</p>
+</div>
+<div class="wide content-card" id="fareEstimate" style="margin-top:16px">
+<h3>Estimated travel cost</h3>
+<p id="fareMessage" class="muted">Enter your journey details to calculate an estimated fare.</p>
+<div id="fareBreakdown" hidden>
+<div class="booking-form">
+<div class="field"><label>Estimated distance</label><strong id="fareDistance">-</strong></div>
+<div class="field"><label>Distance basis</label><strong id="fareMethod">-</strong></div>
+<div class="field"><label>Fare per ticket</label><strong id="farePerTicket">-</strong></div>
+<div class="field"><label>Passengers</label><strong id="farePassengers">-</strong></div>
+<div class="field"><label>Ticket subtotal</label><strong id="fareSubtotal">-</strong></div>
+<div class="field"><label>Promo discount</label><strong id="fareDiscount">-</strong></div>
+<div class="field"><label>Subtotal after discount</label><strong id="fareDiscountedSubtotal">-</strong></div>
+<div class="field"><label>Estimated tax (5%)</label><strong id="fareTax">-</strong></div>
+<div class="field"><label>Booking service fee</label><strong id="fareServiceFee">-</strong></div>
+</div>
+<hr>
+<h2 id="fareTotal">-</h2>
+<p class="muted" style="font-size:12px">Illustrative estimate only. This is not a live operator quote or confirmed ticket price. OpenStreetMap data is used for location and route estimates.</p>
+</div>
+<div id="hotelFareBreakdown" hidden>
+ <div class="booking-form">
+  <div class="field"><label>Hotel</label><strong id="hotelEstimateName">-</strong></div>
+  <div class="field"><label>Room category</label><strong id="hotelEstimateRoom">-</strong></div>
+  <div class="field"><label>Price per room / night</label><strong id="hotelEstimateRate">-</strong></div>
+  <div class="field"><label>Number of nights</label><strong id="hotelEstimateNights">-</strong></div>
+  <div class="field"><label>Number of rooms</label><strong id="hotelEstimateRooms">-</strong></div>
+  <div class="field"><label>Room subtotal</label><strong id="hotelEstimateSubtotal">-</strong></div>
+  <div class="field"><label>Tax (5%)</label><strong id="hotelEstimateTax">-</strong></div>
+  <div class="field"><label>Service fee</label><strong id="hotelEstimateFee">-</strong></div>
+ </div>
+ <hr>
+ <h2 id="hotelEstimateTotal">-</h2>
+ <p class="muted" style="font-size:12px">Illustrative demo pricing only. This is not a live hotel quote or confirmation of room availability.</p>
+</div>
+</div>
+<div class="wide muted" style="font-size:12px">TravelGo uses demonstration pricing. Live provider availability and real payment processing are not connected.</div>
+<button class="btn" type="submit">Save booking request →</button><p class="wide" id="message" role="status"></p>
+</form></section></main>
+<footer class="site-footer"><div class="footer-inner"><strong>travelgo</strong><span>Make the most of the journey.</span><span>© 2026 TravelGo</span></div></footer>
+<script>
+const dateInput=document.getElementById("travel_date");
+dateInput.min=new Date().toISOString().split("T")[0];
+
+const passengerSelect=document.getElementById("passengers");
+const passengerFields=document.getElementById("passengerFields");
+
+function renderPassengerFields(){
+ const count=Number(passengerSelect.value);
+ passengerFields.innerHTML="";
+
+ for(let i=1;i<=count;i++){
+  const section=document.createElement("section");
+  section.className="content-card";
+  section.style.marginTop="16px";
+  section.innerHTML=`
+   <h3>${document.getElementById("booking_type").value==="Hotel" ? "Guest" : "Passenger"} ${i}</h3>
+   <div class="booking-form">
+    <div class="field wide">
+     <label for="passenger_name_${i}">Full name</label>
+     <input id="passenger_name_${i}" type="text" maxlength="100" required placeholder="Enter passenger full name">
+    </div>
+    <div class="field">
+     <label for="passenger_age_${i}">Age</label>
+     <input id="passenger_age_${i}" type="number" min="1" max="120" required placeholder="Age">
+    </div>
+    <div class="field">
+     <label for="passenger_gender_${i}">Gender</label>
+     <select id="passenger_gender_${i}" required>
+      <option value="">Select gender</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+      <option value="Other">Other</option>
+      <option value="Prefer not to say">Prefer not to say</option>
+     </select>
+    </div>
+    <div class="field wide">
+     <label for="passenger_email_${i}">Email address</label>
+     <input id="passenger_email_${i}" type="email" maxlength="254" placeholder="Optional email address">
+    </div>
+   </div>`;
+  passengerFields.appendChild(section);
+ }
+}
+
+passengerSelect.addEventListener("change",renderPassengerFields);
+renderPassengerFields();
+
+const fareMessage=document.getElementById("fareMessage");
+const fareBreakdown=document.getElementById("fareBreakdown");
+const hotelFareBreakdown=document.getElementById("hotelFareBreakdown");
+const hotelFields=document.getElementById("hotelFields");
+const sourceField=document.getElementById("sourceField");
+const sourceInput=document.getElementById("source");
+const destinationInput=document.getElementById("destination");
+const checkOutInput=document.getElementById("check_out");
+let fareTimer;
+
+const hotelPrices={
+ "travelgo-grand":{
+  name:"TravelGo Grand",
+  rooms:{Standard:2000,Deluxe:3000,Suite:5000}
+ },
+ "city-comfort":{
+  name:"City Comfort Inn",
+  rooms:{Standard:1200,Deluxe:1800,Suite:3000}
+ },
+ "royal-stay":{
+  name:"Royal Stay",
+  rooms:{Standard:2500,Deluxe:3500,Suite:6000}
+ }
+};
+
+function updateBookingType(){
+ const isHotel=document.getElementById("booking_type").value==="Hotel";
+
+ hotelFields.hidden=!isHotel;
+ sourceField.hidden=isHotel;
+ sourceInput.required=!isHotel;
+ sourceInput.value=isHotel ? "Hotel stay" : "";
+
+ document.getElementById("destinationLabel").textContent=
+  isHotel ? "Destination city" : "Going to";
+ document.getElementById("travelDateLabel").textContent=
+  isHotel ? "Check-in date" : "Travel date";
+ document.getElementById("couponField").hidden=isHotel;
+
+ document.getElementById("hotel_id").required=isHotel;
+ document.getElementById("room_type").required=isHotel;
+ checkOutInput.required=isHotel;
+
+ renderPassengerFields();
+ scheduleFareEstimate();
+}
+
+function updateCheckOutMinimum(){
+ if(!dateInput.value){
+  checkOutInput.min="";
+  return;
+ }
+ const nextDay=new Date(dateInput.value+"T00:00:00");
+ nextDay.setDate(nextDay.getDate()+1);
+ checkOutInput.min=[
+  nextDay.getFullYear(),
+  String(nextDay.getMonth()+1).padStart(2,"0"),
+  String(nextDay.getDate()).padStart(2,"0")
+ ].join("-");
+}
+
+function updateHotelEstimate(){
+ const hotelId=document.getElementById("hotel_id").value;
+ const roomType=document.getElementById("room_type").value;
+ const checkIn=dateInput.value;
+ const checkOut=checkOutInput.value;
+ const rooms=Number(document.getElementById("rooms").value);
+ const guests=Number(passengerSelect.value);
+ const hotel=hotelPrices[hotelId];
+
+ fareBreakdown.hidden=true;
+ hotelFareBreakdown.hidden=true;
+
+ if(!hotel || !roomType || !checkIn || !checkOut){
+  fareMessage.textContent="Select a hotel, room category, check-in and check-out dates to see the estimate.";
+  return;
+ }
+
+ const start=new Date(checkIn+"T00:00:00");
+ const end=new Date(checkOut+"T00:00:00");
+ const nights=Math.round((end-start)/86400000);
+
+ if(nights<1 || nights>30){
+  fareMessage.textContent="Choose a check-out date between 1 and 30 nights after check-in.";
+  return;
+ }
+
+ if(guests>rooms*4){
+  fareMessage.textContent="Each room accommodates a maximum of 4 guests. Increase the room count.";
+  return;
+ }
+
+ const rate=hotel.rooms[roomType];
+ const subtotal=rate*rooms*nights;
+ const tax=Math.round(subtotal*0.05);
+ const fee=49;
+ const total=subtotal+tax+fee;
+
+ document.getElementById("hotelEstimateName").textContent=hotel.name;
+ document.getElementById("hotelEstimateRoom").textContent=roomType;
+ document.getElementById("hotelEstimateRate").textContent=formatINR(rate);
+ document.getElementById("hotelEstimateNights").textContent=nights;
+ document.getElementById("hotelEstimateRooms").textContent=rooms;
+ document.getElementById("hotelEstimateSubtotal").textContent=formatINR(subtotal);
+ document.getElementById("hotelEstimateTax").textContent=formatINR(tax);
+ document.getElementById("hotelEstimateFee").textContent=formatINR(fee);
+ document.getElementById("hotelEstimateTotal").textContent="Estimated total: "+formatINR(total);
+
+ fareMessage.textContent="Hotel demonstration estimate calculated. Final pricing is checked by the server.";
+ hotelFareBreakdown.hidden=false;
+}
+
+function formatINR(value){
+ return new Intl.NumberFormat("en-IN",{
+  style:"currency",currency:"INR",maximumFractionDigits:0
+ }).format(value);
+}
+
+async function updateFareEstimate(){
+ const bookingType=document.getElementById("booking_type").value;
+ const source=document.getElementById("source").value.trim();
+ const destination=document.getElementById("destination").value.trim();
+ const passengers=document.getElementById("passengers").value;
+
+ fareBreakdown.hidden=true;
+
+ if(bookingType==="Hotel"){
+  updateHotelEstimate();
+  return;
+ }
+
+ if(!bookingType || !source || !destination){
+  fareMessage.textContent="Enter your transport type, origin and destination to calculate the fare.";
+  return;
+ }
+
+ fareMessage.textContent="Calculating estimated fare...";
+ try{
+  const response=await fetch("/estimate-fare",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "X-CSRF-Token":{{ csrf_token|tojson }}
+   },
+   body:JSON.stringify({
+    booking_type:bookingType,
+    source:source,
+    destination:destination,
+    passengers:passengers,
+    coupon_code:document.getElementById("coupon_code").value.trim()
+   })
+  });
+
+  const result=await response.json();
+  if(!response.ok){
+   fareMessage.textContent=result.message || "Fare estimate unavailable.";
+   return;
+  }
+
+  const fare=result.fare;
+  document.getElementById("fareDistance").textContent=fare.distance_km.toLocaleString("en-IN")+" km";
+  document.getElementById("fareMethod").textContent=fare.distance_method;
+  document.getElementById("farePerTicket").textContent=formatINR(fare.fare_per_ticket);
+  document.getElementById("farePassengers").textContent=fare.passengers;
+  document.getElementById("fareSubtotal").textContent=formatINR(fare.subtotal);
+  document.getElementById("fareDiscount").textContent=
+   (fare.discount_percent ? fare.discount_percent+"% off  " : "")+
+   "-"+formatINR(fare.discount_amount);
+  document.getElementById("fareDiscountedSubtotal").textContent=
+   formatINR(fare.discounted_subtotal);
+  document.getElementById("fareTax").textContent=formatINR(fare.tax);
+  document.getElementById("fareServiceFee").textContent=formatINR(fare.service_fee);
+  document.getElementById("fareTotal").textContent="Estimated total: "+formatINR(fare.total);
+
+  fareMessage.textContent="Fare estimate calculated successfully.";
+  fareBreakdown.hidden=false;
+ }catch(error){
+  fareMessage.textContent="Unable to calculate the fare. Please try again.";
+ }
+}
+
+function scheduleFareEstimate(){
+ clearTimeout(fareTimer);
+ fareTimer=setTimeout(updateFareEstimate,700);
+}
+
+document.getElementById("applyCoupon").addEventListener("click",scheduleFareEstimate);
+document.getElementById("coupon_code").addEventListener("change",scheduleFareEstimate);
+
+document.getElementById("booking_type").addEventListener("change",updateBookingType);
+
+["hotel_id","room_type","rooms"].forEach((id)=>{
+ document.getElementById(id).addEventListener("change",scheduleFareEstimate);
+});
+dateInput.addEventListener("change",()=>{
+ updateCheckOutMinimum();
+ scheduleFareEstimate();
+});
+checkOutInput.addEventListener("change",scheduleFareEstimate);
+
+["booking_type","source","destination","passengers"].forEach((id)=>{
+ document.getElementById(id).addEventListener("change",scheduleFareEstimate);
+});
+["source","destination"].forEach((id)=>{
+ document.getElementById(id).addEventListener("input",scheduleFareEstimate);
+});
+
+document.getElementById("bookingForm").addEventListener("submit",async function(event){
+ event.preventDefault(); const message=document.getElementById("message"); const button=this.querySelector("button[type=submit]"); button.disabled=true; button.textContent="Saving…"; message.textContent="";
+ const data=Object.fromEntries(new FormData(this).entries());
+ if(data.booking_type==="Hotel"){
+  data.check_in=data.travel_date;
+ }
+
+ data.passenger_details=Array.from(
+  passengerFields.querySelectorAll("section")
+ ).map((section)=>{
+  return {
+   name:section.querySelector('input[type="text"]').value.trim(),
+   age:section.querySelector('input[type="number"]').value,
+   gender:section.querySelector("select").value,
+   email:section.querySelector('input[type="email"]').value.trim()
+  };
+ });
+ try{
+  const response=await fetch("/book",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":{{ csrf_token|tojson }}},body:JSON.stringify(data)});
+  const result=await response.json();
+  message.textContent=result.message || "Booking request processed.";
+
+  if(response.ok && result.payment_required && result.booking_id){
+   message.textContent="Booking saved. Redirecting to payment...";
+   window.location.href="/demo-payment/"+encodeURIComponent(result.booking_id);
+   return;
+  }
+
+  if(response.ok){
+   this.reset();
+   dateInput.min=new Date().toISOString().split("T")[0];
+   updateCheckOutMinimum();
+   updateBookingType();
+  }
+ }catch(error){message.textContent="We couldn't save that request. Please try again.";}
+ finally{button.disabled=false;button.textContent="Save booking request →";}
+});
+</script></body></html>

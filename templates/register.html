@@ -1,38 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Register | TravelGo</title>
-</head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Create account | TravelGo</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
 <body>
-    <h1>Create your TravelGo account</h1>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <p>{{ message }}</p>
-      {% endfor %}
-    {% endwith %}
-
-    <form method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <label>Full name</label>
-        <input type="text" name="name" required>
-
-        <label>Email address</label>
-        <input type="email" name="email" required>
-
-        <label>Password (minimum 8 characters)</label>
-        <input type="password" name="password"
-               minlength="8" required>
-
-        <button type="submit">Create Account</button>
-    </form>
-
-    <p>Already registered?
-        <a href="{{ url_for('login') }}">Log in</a>
-    </p>
-    <a href="{{ url_for('home') }}">Back to Home</a>
-</body>
-</html>
+<header class="site-header"><a class="brand" href="/"><span class="brand-mark">t</span><span class="brand-name">travel<span>go</span></span></a><nav class="nav-links"><a href="/">Home</a><a href="/login">Sign in</a></nav><div class="nav-actions"><a class="btn btn-outline btn-small" href="/login">Already a member?</a></div></header>
+<main class="auth-layout"><div class="auth-photo" style="background-image:linear-gradient(0deg,rgba(16,42,58,.65),rgba(16,42,58,.06)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85')"><h2>There's a lot out there. Make time to see it.</h2></div><div class="auth-side"><div class="auth-card"><div class="eyebrow">Start exploring</div><h1>Create your account</h1><p>A few details, then you're ready to plan your next journey.</p>
+<form id="registerForm"><div class="field"><label for="name">Your name</label><input type="text" id="name" placeholder="Full name" autocomplete="name" maxlength="80" required></div><div class="field"><label for="email">Email address</label><input type="email" id="email" placeholder="you@example.com" autocomplete="email" required></div><div class="field"><label for="password">Create a password</label><input type="password" id="password" placeholder="At least 8 characters" minlength="8" maxlength="128" autocomplete="new-password" required></div><button class="btn" type="submit">Create account</button><p id="message" role="status"></p></form>
+<div class="auth-foot">Already registered? <a href="/login">Sign in</a></div></div></div></main>
+<script>
+document.getElementById("registerForm").addEventListener("submit",async function(event){
+ event.preventDefault(); const message=document.getElementById("message"); message.textContent="Creating your account…";
+ try{
+  const response=await fetch("/register",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":{{ csrf_token|tojson }}},body:JSON.stringify({name:document.getElementById("name").value,email:document.getElementById("email").value,password:document.getElementById("password").value})});
+  const result=await response.json(); message.textContent=result.message;
+  if(response.ok){this.reset(); message.textContent=result.message+" You can now sign in."; }
+ }catch(error){message.textContent="We couldn't create your account just now. Please try again.";}
+});
+</script></body></html>

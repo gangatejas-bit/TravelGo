@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin dashboard | TravelGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/admin">
+    <span class="brand-mark">t</span>
+    <span class="brand-name">travel<span>go</span></span>
+  </a>
+  <nav class="nav-links">
+    <a class="active" href="/admin">Admin dashboard</a>
+    <a href="/dashboard">Customer site</a>
+    <a href="/support">Support</a>
+  </nav>
+  <div class="nav-actions">
+    <form action="/logout" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="nav-logout" type="submit">Sign out</button>
+    </form>
+  </div>
+</header>
+
+<main class="container admin-main">
+  <section class="page-top">
+    <div class="eyebrow">TravelGo management</div>
+    <h1>Administrator dashboard</h1>
+    <p>Welcome, {{ admin_name }}. Manage customer account information and booking records.</p>
+  </section>
+
+  <section class="admin-panel admin-global-analytics">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Platform overview</div>
+        <h2>Booking analytics</h2>
+        <p>Statistics calculated from TravelGoBookings records.</p>
+      </div>
+      <span class="admin-status">Live database data</span>
+    </div>
+
+    {% if analytics_error %}
+      <div class="admin-message">{{ analytics_error }}</div>
+    {% elif analytics %}
+      <div class="admin-stats">
+        <div class="stat-card">
+          <strong>{{ analytics.total_bookings }}</strong>
+          <span>Total bookings</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ analytics.confirmed }}</strong>
+          <span>Confirmed bookings</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ analytics.pending }}</strong>
+          <span>Pending bookings</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ analytics.cancelled }}</strong>
+          <span>Cancelled bookings</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ analytics.demo_paid }}</strong>
+          <span>Demo payments completed</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ analytics.customers_with_bookings }}</strong>
+          <span>Customers with bookings</span>
+        </div>
+        <div class="stat-card">
+          <strong>₹{{ analytics.demo_revenue }}</strong>
+          <span>Total demo booking value</span>
+        </div>
+      </div>
+      <p class="muted">
+        Demo booking value represents recorded DemoPaid bookings.
+        It is not real money collected.
+      </p>\n      <form class="admin-date-filter" method="GET" action="/admin">
+        <label for="admin-date-range">Analytics date range</label>
+        <select id="admin-date-range" name="range" onchange="this.form.submit()">
+          {% for value, label in analytics.range_options.items() %}
+            <option value="{{ value }}"
+              {% if analytics.selected_range == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+        <a class="admin-export-button"
+           href="{{ url_for('admin_export_csv') }}?range={{ analytics.selected_range }}">
+          Download CSV
+        </a>
+        <span>Filtered by scheduled travel date</span>
+      </form>
+
+      <div class="admin-chart-grid">
+        <article class="admin-chart-card">
+          <h3>Booking status distribution</h3>
+          <p>Current status of all recorded bookings.</p>
+          <div class="admin-chart-canvas">
+            <canvas id="travelgo-status-chart"></canvas>
+          </div>
+        </article>
+
+        <article class="admin-chart-card">
+          <h3>Bookings by transport type</h3>
+          <p>Flight, train, bus and hotel booking breakdown.</p>
+          <div class="admin-chart-canvas">
+            <canvas id="travelgo-transport-chart"></canvas>
+          </div>
+        </article>
+
+        <article class="admin-chart-card admin-chart-wide">
+          <h3>Travel bookings by month</h3>
+          <p>Bookings grouped by their scheduled travel month.</p>
+          <div class="admin-chart-canvas admin-chart-monthly">
+            <canvas id="travelgo-monthly-chart"></canvas>
+          </div>
+        </article>
+      </div>
+
+    {% endif %}
+  </section>
+
+  <section class="admin-welcome">
+    <div>
+      <div class="eyebrow">Secure administrator access</div>
+      <h2>Customer account lookup</h2>
+      <p>Search for a registered customer using their exact email address.</p>
+    </div>
+    <span class="admin-status">Admin access enabled</span>
+  </section>
+
+  <section class="admin-panel">
+    <form class="admin-search" action="/admin/customer" method="GET">
+      <div class="field">
+        <label for="customer-email">Customer email address</label>
+        <input
+          type="email"
+          id="customer-email"
+          name="email"
+          value="{{ search_email }}"
+          placeholder="customer@example.com"
+          maxlength="254"
+          required
+        >
+      </div>
+      <button class="btn" type="submit">Search customer</button>
+    </form>
+
+    {% if search_error %}
+      <div class="admin-message">{{ search_error }}</div>
+    {% endif %}
+  </section>
+
+  {% if customer %}
+  <section class="admin-panel">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Customer account</div>
+        <h2>{{ customer.name }}</h2>
+        <p>{{ customer.email }}</p>
+      </div>
+      <span class="admin-status">Account found</span>
+    </div>
+
+    <div class="admin-stats">
+      <div class="stat-card">
+        <strong>{{ bookings|length }}</strong>
+        <span>Total bookings for this customer</span>
+      </div>
+      <div class="stat-card">
+        <strong>{{ bookings|selectattr('payment_status', 'equalto', 'DemoPaid')|list|length }}</strong>
+        <span>Demo payments completed</span>
+      </div>
+      <div class="stat-card">
+        <strong>{{ bookings|selectattr('status', 'equalto', 'Confirmed')|list|length }}</strong>
+        <span>Confirmed bookings</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Booking records</div>
+        <h2>Customer booking history</h2>
+        <p>Records retrieved from TravelGoBookings.</p>
+      </div>
+    </div>
+
+    {% if bookings %}
+      <div class="admin-booking-list">
+      {% for booking in bookings %}
+        <article class="admin-booking">
+          <div class="admin-booking-top">
+            <div>
+              <span class="admin-booking-type">{{ booking.get('booking_type', 'Travel') }}</span>
+              <h3>{{ booking.get('source', 'Not specified') }}  {{ booking.get('destination', 'Not specified') }}</h3>
+              <p class="muted">Reference: {{ booking.get('booking_id', 'Unavailable') }}</p>
+            </div>
+            <span class="admin-booking-status">{{ booking.get('status', 'Unknown') }}</span>
+          </div>
+          <div class="admin-booking-details">
+            <div><span>Travel date</span><strong>{{ booking.get('travel_date', 'Not specified') }}</strong></div>
+            <div><span>Payment status</span><strong>{{ booking.get('payment_status', 'Unknown') }}</strong></div>
+            <div><span>Total amount</span><strong>₹{{ booking.get('total_amount', 0) }}</strong></div>
+            <div><span>Passengers</span><strong>{{ booking.get('passengers', 'Not specified') }}</strong></div>
+          </div>
+        </article>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">This customer does not have any booking records yet.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <p class="admin-disclaimer">
+    This dashboard displays account-specific records. It does not provide live
+    airline, railway, bus or hotel inventory or real payment processing.
+  </p>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <strong>travelgo</strong>
+    <span>Administrator workspace</span>
+    <span> 2026 TravelGo</span>
+  </div>
+</footer>
+
+{% if analytics and not analytics_error %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof Chart === "undefined") {
+    console.error("TravelGo charts could not load Chart.js.");
+    return;
+  }
+
+  const statusData = {{ analytics.status_chart | tojson }};
+  const transportData = {{ analytics.transport_chart | tojson }};
+  const monthlyData = {{ analytics.monthly_chart | tojson }};
+
+  const commonOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: {
+          usePointStyle: true,
+          padding: 18
+        }
+      }
+    }
+  };
+
+  new Chart(document.getElementById("travelgo-status-chart"), {
+    type: "doughnut",
+    data: {
+      labels: statusData.data.map(item => item.status),
+      datasets: [{
+        data: statusData.data.map(item => item.count),
+        backgroundColor: [
+          "#287a55",
+          "#d69b36",
+          "#bd6258",
+          "#6684a0",
+          "#8b78ad"
+        ],
+        borderWidth: 2,
+        borderColor: "#ffffff"
+      }]
+    },
+    options: {
+      ...commonOptions,
+      cutout: "62%"
+    }
+  });
+
+  new Chart(document.getElementById("travelgo-transport-chart"), {
+    type: "bar",
+    data: {
+      labels: transportData.data.map(item => item.transport),
+      datasets: [{
+        label: "Bookings",
+        data: transportData.data.map(item => item.count),
+        backgroundColor: "#347b70",
+        borderRadius: 6,
+        maxBarThickness: 48
+      }]
+    },
+    options: {
+      ...commonOptions,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+        }
+      }
+    }
+  });
+
+  new Chart(document.getElementById("travelgo-monthly-chart"), {
+    type: "bar",
+    data: {
+      labels: monthlyData.data.map(item => item.month),
+      datasets: [{
+        label: "Travel bookings",
+        data: monthlyData.data.map(item => item.count),
+        backgroundColor: "#547b9b",
+        borderRadius: 6,
+        maxBarThickness: 55
+      }]
+    },
+    options: {
+      ...commonOptions,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+        }
+      }
+    }
+  });
+});
+</script>
+{% endif %}
+\n</body>
+</html>

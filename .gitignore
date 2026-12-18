@@ -1,6 +1,64 @@
-.venv/
+# Secrets
+.secret_key
+.env
+
+# Python environments
+venv/
+venv311/
+
+# Python cache
 __pycache__/
 *.pyc
-.env
+
+# Backup files
+*.backup
+*.before_*
+*.save*
+app_backup.py
+
+# Additional secrets and credentials
+*.pem
+*.key
+*.env
+.env.*
+.aws/
+credentials
+config
+
+# Local configuration
+/etc/travelgo-email.env
+
+# Logs and runtime files
+*.log
 instance/
-.vscode/
+
+# Project backups and staging
+*_backup.py
+*_backup_*/
+redesign_staging/
+upgrade_backup_*/
+pricing_backup_*/
+
+# All Python virtual environments
+venv/
+venv3*/
+.venv/
+
+# Runtime location cache
+.travelgo_geo_cache.json
+.travelgo_geo_cache.json.lock
+
+# Backup and temporary files
+*.backup
+*.before_*
+*.save*
+*.zip
+app_backup.py
+
+# Staging and dated backups
+redesign_staging/
+upgrade_backup_*/
+pricing_backup_*/
+
+# Accidental command-output file
+ed -n 1,75p app.py

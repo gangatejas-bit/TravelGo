@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact support | TravelGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="/"><span class="brand-mark">t</span><span class="brand-name">travel<span>go</span></span></a>
+<nav class="nav-links">
+<a href="/">Home</a>
+{% if session.get("user_email") %}
+<a href="/dashboard">Overview</a>
+<a href="/my-bookings">My bookings</a>
+{% else %}
+<a href="/login">Sign in</a>
+{% endif %}
+<a class="active" href="/support">Support</a>
+</nav>
+<div class="nav-actions">
+{% if session.get("user_email") %}
+<form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="nav-logout" type="submit">Sign out</button>
+</form>
+{% else %}
+<a class="btn btn-outline btn-small" href="/login">Sign in</a>
+{% endif %}
+</div>
+</header>
+
+<main class="container">
+<section class="page-top">
+<div class="eyebrow">We're here to help</div>
+<h1>Contact TravelGo</h1>
+<p>Send us your question or describe the issue you're experiencing.</p>
+</section>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}
+<div class="support-alert {{ category }}">{{ message }}</div>
+{% endfor %}
+{% endwith %}
+
+<div class="support-layout">
+<section class="content-card">
+<h2>Send us a message</h2>
+<p class="muted">Our support team will receive your message by email.</p>
+
+<form method="POST" action="/support" class="support-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+<div class="field">
+<label for="name">Your name</label>
+<input id="name" name="name" maxlength="100" required
+value="{{ session.get('user_name', '') }}">
+</div>
+
+<div class="field">
+<label for="email">Email address</label>
+<input id="email" name="email" type="email" maxlength="254" required
+value="{{ session.get('user_email', '') }}"
+{% if session.get("user_email") %}readonly{% endif %}>
+</div>
+
+<div class="field">
+<label for="subject">Subject</label>
+<input id="subject" name="subject" maxlength="100" required
+placeholder="How can we help?">
+</div>
+
+<div class="field">
+<label for="message">Your message</label>
+<textarea id="message" name="message" rows="6" maxlength="3000"
+required placeholder="Describe your question or issue..."></textarea>
+</div>
+
+<button class="btn" type="submit">Send message</button>
+</form>
+</section>
+
+<aside class="support-side">
+<div class="content-card">
+<div class="eyebrow">Phone support</div>
+<h2>Demo helpline</h2>
+<p class="support-phone">+91 00000 00000</p>
+<p class="muted">Placeholder number only. This number is not real and is not monitored.</p>
+</div>
+
+<div class="content-card">
+<div class="eyebrow">Email assistance</div>
+<h2>Contact us online</h2>
+<p class="muted">Use the support form to send a message to the TravelGo notifications account.</p>
+</div>
+</aside>
+</div>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<strong>travelgo</strong>
+<span>We're here to make the journey easier.</span>
+<span> 2026 TravelGo</span>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo payment | TravelGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="/dashboard">
+<span class="brand-mark">t</span>
+<span class="brand-name">travel<span>go</span></span>
+</a>
+<nav class="nav-links">
+<a href="/dashboard">Overview</a>
+<a href="/booking">Book travel</a>
+<a class="active" href="/my-bookings">My bookings</a>
+</nav>
+<div class="nav-actions">
+<form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="nav-logout" type="submit">Sign out</button>
+</form>
+</div>
+</header>
+
+<main class="container">
+<section class="page-top">
+<div class="eyebrow">Secure booking workflow</div>
+<h1>Review your payment</h1>
+<p>Check the booking details before completing the simulated payment.</p>
+</section>
+
+<section class="content-card">
+<h2>Booking summary</h2>
+<div class="booking-details">
+<div class="detail-item">
+<small>Travel type</small>
+<strong>{{ booking.booking_type }}</strong>
+</div>
+<div class="detail-item">
+<small>From</small>
+<strong>{{ booking.source }}</strong>
+</div>
+<div class="detail-item">
+<small>To</small>
+<strong>{{ booking.destination }}</strong>
+</div>
+<div class="detail-item">
+<small>Travel date</small>
+<strong>{{ booking.travel_date }}</strong>
+</div>
+<div class="detail-item">
+<small>Passengers</small>
+<strong>{{ booking.passengers }}</strong>
+</div>
+<div class="detail-item">
+<small>Booking reference</small>
+<strong>{{ booking.booking_id }}</strong>
+</div>
+</div>
+
+{% if booking.booking_type == "Hotel" %}
+{% set pricing = booking.hotel_pricing_details %}
+<hr>
+<h3>Hotel booking details</h3>
+<div class="booking-details">
+<div class="detail-item">
+<small>Hotel</small>
+<strong>{{ booking.hotel_name }}</strong>
+</div>
+<div class="detail-item">
+<small>Location</small>
+<strong>{{ booking.hotel_location }}</strong>
+</div>
+<div class="detail-item">
+<small>Room category</small>
+<strong>{{ booking.room_type }}</strong>
+</div>
+<div class="detail-item">
+<small>Check-in</small>
+<strong>{{ booking.check_in }}</strong>
+</div>
+<div class="detail-item">
+<small>Check-out</small>
+<strong>{{ booking.check_out }}</strong>
+</div>
+<div class="detail-item">
+<small>Nights</small>
+<strong>{{ booking.nights }}</strong>
+</div>
+<div class="detail-item">
+<small>Rooms</small>
+<strong>{{ booking.rooms }}</strong>
+</div>
+<div class="detail-item">
+<small>Guests</small>
+<strong>{{ booking.passengers }}</strong>
+</div>
+</div>
+
+<hr>
+<h3>Hotel price breakdown</h3>
+<div class="booking-details">
+<div class="detail-item">
+<small>Price per room / night</small>
+<strong>₹{{ pricing.price_per_room_per_night }}</strong>
+</div>
+<div class="detail-item">
+<small>Room subtotal</small>
+<strong>₹{{ pricing.room_subtotal }}</strong>
+</div>
+<div class="detail-item">
+<small>Tax ({{ pricing.tax_rate_percent }}%)</small>
+<strong>₹{{ pricing.tax }}</strong>
+</div>
+<div class="detail-item">
+<small>Service fee</small>
+<strong>₹{{ pricing.service_fee }}</strong>
+</div>
+</div>
+<p class="muted">{{ pricing.pricing_notice }}</p>
+{% else %}
+{% set fare = booking.fare_details %}
+<hr>
+<h3>Fare breakdown</h3>
+<div class="booking-details">
+<div class="detail-item">
+<small>Distance</small>
+<strong>{{ fare.distance_km }} km</strong>
+</div>
+<div class="detail-item">
+<small>Fare per ticket</small>
+<strong>₹{{ fare.fare_per_ticket }}</strong>
+</div>
+<div class="detail-item">
+<small>Ticket subtotal</small>
+<strong>₹{{ fare.subtotal }}</strong>
+</div>
+<div class="detail-item">
+<small>Promo code</small>
+<strong>{{ fare.coupon_code or "None" }}</strong>
+</div>
+<div class="detail-item">
+<small>Discount</small>
+<strong>-₹{{ fare.discount_amount|default(0) }}</strong>
+</div>
+<div class="detail-item">
+<small>Subtotal after discount</small>
+<strong>₹{{ fare.discounted_subtotal|default(fare.subtotal) }}</strong>
+</div>
+<div class="detail-item">
+<small>Tax</small>
+<strong>₹{{ fare.tax }}</strong>
+</div>
+<div class="detail-item">
+<small>Service fee</small>
+<strong>₹{{ fare.service_fee }}</strong>
+</div>
+</div>
+<p class="muted">{{ fare.pricing_notice }}</p>
+{% endif %}
+
+<hr>
+<h2>Total amount: ₹{{ booking.total_amount }}</h2>
+
+<div class="content-card" style="margin-top:20px">
+<h3>Demo payment notice</h3>
+<p>This is a simulated payment for the TravelGo student project. No real money will be charged. {% if booking.booking_type == "Hotel" %}No real hotel reservation or accommodation will be issued.{% else %}No airline, train or bus ticket will be issued.{% endif %}</p>
+<p>Your booking will become confirmed in this demo system only after you select the successful payment option.</p>
+</div>
+
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+<button class="btn" id="payButton" type="button">Complete demo payment</button>
+<button class="btn btn-outline" id="failButton" type="button">Simulate payment failure</button>
+</div>
+
+<p id="paymentMessage" role="status" style="margin-top:16px"></p>
+<a id="confirmationLink" class="text-link" hidden></a>
+</section>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<strong>travelgo</strong>
+<span>Make the most of the journey.</span>
+<span> 2026 TravelGo</span>
+</div>
+</footer>
+
+<script>
+const bookingId = {{ booking.booking_id|tojson }};
+const csrfToken = {{ csrf_token|tojson }};
+const message = document.getElementById("paymentMessage");
+const payButton = document.getElementById("payButton");
+const failButton = document.getElementById("failButton");
+const confirmationLink = document.getElementById("confirmationLink");
+
+async function processPayment(action) {
+ payButton.disabled = true;
+ failButton.disabled = true;
+ message.textContent = "Processing demo payment...";
+ confirmationLink.hidden = true;
+
+ try {
+  const response = await fetch("/process-demo-payment", {
+   method: "POST",
+   headers: {
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrfToken
+   },
+   body: JSON.stringify({
+    booking_id: bookingId,
+    action: action
+   })
+  });
+
+  const result = await response.json();
+  message.textContent = result.message || "Unable to process payment.";
+
+  if (response.ok && action === "success") {
+   confirmationLink.href = result.confirmation_url;
+   confirmationLink.textContent = "Download your TravelGo PDF confirmation";
+   confirmationLink.hidden = false;
+   payButton.textContent = "Payment completed";
+  } else {
+   payButton.disabled = false;
+   failButton.disabled = false;
+  }
+ } catch (error) {
+  message.textContent = "Unable to contact TravelGo. Please try again.";
+  payButton.disabled = false;
+  failButton.disabled = false;
+ }
+}
+
+payButton.addEventListener("click", () => processPayment("success"));
+failButton.addEventListener("click", () => processPayment("failed"));
+</script>
+</body>
+</html>

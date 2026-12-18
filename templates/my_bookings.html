@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My bookings | TravelGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="/dashboard"><span class="brand-mark">t</span><span class="brand-name">travel<span>go</span></span></a>
+<nav class="nav-links">
+<a href="/dashboard">Overview</a>
+<a href="/booking">Book travel</a>
+<a class="active" href="/my-bookings">My bookings</a><a href="/support">Support</a>
+</nav>
+<div class="nav-actions">
+<form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="nav-logout" type="submit">Sign out</button>
+</form>
+</div>
+</header>
+
+<main class="container">
+<section class="page-top">
+<div class="eyebrow">Your travel history</div>
+<h1>My bookings</h1>
+<p>Welcome back, {{ name }}. Here's where your plans stand.</p>
+</section>
+
+<section class="content-card" style="margin-bottom:22px">
+<div class="filter-grid">
+<div class="field">
+<label for="searchDestination">Search destination</label>
+<input type="text" id="searchDestination" placeholder="Type a place">
+</div>
+<div class="field">
+<label for="filterType">Travel type</label>
+<select id="filterType">
+<option value="">All types</option>
+<option value="Flight">Flight</option>
+<option value="Train">Train</option>
+<option value="Bus">Bus</option>
+<option value="Hotel">Hotel</option>
+</select>
+</div>
+<div class="field">
+<label for="filterStatus">Status</label>
+<select id="filterStatus">
+<option value="">All statuses</option>
+<option value="Pending">Pending</option>
+<option value="Confirmed">Confirmed</option>
+<option value="Cancelled">Cancelled</option>
+</select>
+</div>
+</div>
+<div class="filter-actions">
+<button class="btn btn-small" type="button" onclick="filterBookings()">Apply filters</button>
+<button class="btn btn-outline btn-small" type="button" onclick="resetFilters()">Clear</button>
+</div>
+</section>
+
+<section class="history-list" id="bookingList">
+{% if bookings %}
+{% for booking in bookings %}
+<article class="booking-card"
+ data-destination="{{ booking.destination | lower }}"
+ data-type="{{ booking.booking_type }}"
+ data-status="{{ booking.status }}">
+
+<div class="booking-top">
+<h2>{{ booking.booking_type }} journey</h2>
+<span class="status {% if booking.status == 'Cancelled' %}status-cancelled{% elif booking.status == 'Confirmed' %}status-confirmed{% else %}status-pending{% endif %}">
+{{ booking.status }}
+</span>
+</div>
+
+<div class="booking-details">
+<div class="detail-item">
+<small>From</small>
+<strong>{{ booking.source }}</strong>
+</div>
+<div class="detail-item">
+<small>Going to</small>
+<strong>{{ booking.destination }}</strong>
+</div>
+<div class="detail-item">
+<small>Travel date</small>
+<strong>{{ booking.travel_date }}</strong>
+</div>
+<div class="detail-item">
+<small>Passengers / guests</small>
+<strong>{{ booking.passengers }}</strong>
+</div>
+</div>
+
+<p class="booking-id">Booking reference: {{ booking.booking_id }}</p>
+
+{% if booking.total_amount is defined %}
+<p><strong>Estimated total:</strong> ₹{{ booking.total_amount }}</p>
+{% endif %}
+
+<p class="muted" style="font-size:13px;margin-top:8px">
+Payment status:
+<strong>{{ booking.payment_status | default('Not available') }}</strong>
+</p>
+
+{% if booking.status == "Pending" and booking.payment_status == "Unpaid" and booking.total_amount is defined %}
+<a class="btn" style="margin-top:14px" href="{{ url_for('demo_payment', booking_id=booking.booking_id) }}">Pay now</a>
+{% elif booking.payment_status == "DemoPaid" %}
+<a class="btn" style="margin-top:14px" href="{{ url_for('booking_confirmation', booking_id=booking.booking_id) }}">Download PDF confirmation</a>
+{% endif %}
+
+{% if booking.status != "Cancelled" and booking.status != "Confirmed" %}
+<button class="cancel-btn" type="button" onclick="cancelBooking('{{ booking.booking_id }}')">Cancel request</button>
+{% elif booking.status == "Cancelled" %}
+<p class="muted" style="font-size:12px;margin:14px 0 0">This booking request has been cancelled.</p>
+{% endif %}
+
+{% if booking.payment_status == "DemoPaid" %}
+<div class="review-panel">
+<h3>Your experience</h3>
+{% if booking.review_rating is defined %}
+<p class="review-stars" aria-label="{{ booking.review_rating }} out of 5 stars">
+{% for star in range(1, 6) %}{% if star <= booking.review_rating %}{% else %}{% endif %}{% endfor %}
+</p>
+<p>{{ booking.review_text }}</p>
+<p class="muted review-date">Review submitted: {{ booking.review_submitted_at }}</p>
+{% else %}
+<p class="muted">How was your experience with this journey?</p>
+<form action="/submit-review" method="POST" class="review-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="booking_id" value="{{ booking.booking_id }}">
+<div class="field">
+<label for="rating-{{ booking.booking_id }}">Your rating</label>
+<select id="rating-{{ booking.booking_id }}" name="rating" required>
+<option value="">Choose a rating</option>
+<option value="5"> Excellent</option>
+<option value="4"> Good</option>
+<option value="3"> Average</option>
+<option value="2"> Poor</option>
+<option value="1"> Very poor</option>
+</select>
+</div>
+<div class="field">
+<label for="review-{{ booking.booking_id }}">Your review</label>
+<textarea id="review-{{ booking.booking_id }}" name="review_text"
+rows="3" maxlength="1000" required
+placeholder="Share your feedback about this booking..."></textarea>
+</div>
+<button class="btn btn-small" type="submit">Submit review</button>
+</form>
+{% endif %}
+</div>
+{% endif %}
+
+</article>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+<h2>No bookings just yet</h2>
+<p>When you save a booking request, it will appear here.</p>
+<a class="btn" style="margin-top:17px" href="/booking">Plan a journey</a>
+</div>
+{% endif %}
+
+<div id="noResults" class="empty-state" style="display:none">
+<h2>No matching bookings</h2>
+<p>Try another destination or clear one of the filters.</p>
+</div>
+</section>
+
+<div style="margin-top:22px">
+<a class="text-link" href="/booking">+ Plan another journey</a>
+</div>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<strong>travelgo</strong>
+<span>Make the most of the journey.</span>
+<span> 2026 TravelGo</span>
+</div>
+</footer>
+
+<script>
+function filterBookings(){
+ const destination=document.getElementById("searchDestination").value.toLowerCase().trim();
+ const type=document.getElementById("filterType").value;
+ const status=document.getElementById("filterStatus").value;
+ const cards=document.querySelectorAll(".booking-card");
+ let count=0;
+
+ cards.forEach(card=>{
+  const show=card.dataset.destination.includes(destination)
+   &&(!type||card.dataset.type===type)
+   &&(!status||card.dataset.status===status);
+  card.style.display=show?"block":"none";
+  if(show)count++;
+ });
+
+ document.getElementById("noResults").style.display=count===0?"block":"none";
+}
+
+function resetFilters(){
+ document.getElementById("searchDestination").value="";
+ document.getElementById("filterType").value="";
+ document.getElementById("filterStatus").value="";
+ filterBookings();
+}
+
+async function cancelBooking(bookingId){
+ if(!confirm("Cancel this booking request?"))return;
+
+ try{
+  const response=await fetch("/cancel-booking",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "X-CSRF-Token":{{ csrf_token|tojson }}
+   },
+   body:JSON.stringify({booking_id:bookingId})
+  });
+
+  const result=await response.json();
+  alert(result.message);
+  if(response.ok)window.location.reload();
+ }catch(error){
+  alert("We couldn't process that request. Please try again.");
+ }
+}
+</script>
+</body>
+</html>
